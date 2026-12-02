@@ -1,0 +1,236 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,amsthm,booktabs,array}
+\usepackage[margin=1in]{geometry}
+\usepackage[hidelinks]{hyperref}
+\usepackage{microtype,needspace}
+\hypersetup{pdftitle={A finite certificate for the growth of right-to-left look-and-say},pdfauthor={Arvind Saraswat}}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newcommand{\rev}{\operatorname{rev}}
+\newcommand{\LS}{\operatorname{LS}}
+\newcommand{\len}[1]{\lvert #1\rvert}
+\title{A finite certificate for the growth of right-to-left look-and-say}
+\author{Arvind Saraswat}
+\date{November 19, 2026\\[3pt]\small Preprint -- not peer reviewed}
+\begin{document}
+\maketitle
+\begin{abstract}
+Let $s_1=1$ and form $s_{n+1}$ by scanning the maximal runs of $s_n$ from right to left, emitting each run's count followed by its digit. Equivalently, reverse the input and apply ordinary look-and-say. This known sequence is recorded as OEIS A006711. We give an explicit finite certificate for its asymptotic length growth. A catalogue of 158 digit blocks, together with 306 admissible adjacent-block pairs, yields an exact integer substitution matrix for all terms from $s_{26}$ onward. Its unique dominant strongly connected component has 132 vertices and period one. Exact integer inequalities place its Perron root $\lambda$ between $13/10$ and $14/10$. Consequently $\len{s_n}\sim C\lambda^n$ for some $C>0$, and the successive length ratios converge to an irrational algebraic integer. A verified characteristic polynomial gives an algebraic-degree bound of 64. Numerically, $\lambda\approx1.32694887669703582414$. The block strings, replacement rules, and a verifier using only the Python standard library accompany the paper. No minimality of the catalogue, irreducibility of the degree-64 polynomial, or universality over other seeds is asserted.
+\end{abstract}
+
+\section{Introduction and scope}
+The ordinary look-and-say transformation replaces each maximal run of identical digits by its length followed by the digit. Conway's analysis of that transformation relates independent digit blocks to a finite transition matrix and an algebraic growth constant~\cite{conway,comes}. Here the runs are read from right to left, while each description is written as count followed by digit.
+
+Let $R=\rev$ denote digit reversal and define $U=\LS\circ R$. This means scanning the input runs from right to left and appending each count--digit pair in that order. Starting from the one-digit word $1$, the first terms are
+\[
+1,\quad11,\quad21,\quad1112,\quad1231,\quad11131211,\quad2112111331.
+\]
+This is OEIS A006711, ``Describe previous term from the right (method A)''~\cite{oeis671}. The sequence itself is not introduced here. Its lengths are recorded as A022476~\cite{oeis476}.
+
+For clarity, the different map $T=R\circ\LS$ reverses the output of ordinary look-and-say. Its seed-$1$ sequence is A022481~\cite{oeis481}, beginning $1,11,12,2111,1321,\ldots$, and appears in a programming problem under the name look-say-reverse~\cite{stanford}. Since $U=RTR$ and $R(1)=1$,
+\[
+U^{n-1}(1)=R\bigl(T^{n-1}(1)\bigr).
+\]
+Thus corresponding terms are reversals and have identical lengths. Reversing each block string, each replacement-index list, and the initial index list converts a certificate for $T$ into one for $U$, without changing block multiplicities or the transition matrix.
+
+A006711 cites the 1993 paper by Lakhtakia and Pickover~\cite{lakhtakia}. Examination of the published paper shows that it discusses ordinary look-and-say, generalizations with one or two initial symbols, and numerical observations. It does not define the right-to-left iteration studied here or give its limiting length ratio, a defining polynomial, or a convergence proof. Its closing questions about reverse likeness-sequences concern working backward from a row to recover an initial string, rather than reading runs from right to left. This comparison resolves the scope of that particular reference, but does not establish priority for the present growth theorem.\par
+
+The purpose of this note is to provide a finite, directly checkable route from the specified seed to a growth theorem. It makes no priority claim for the growth constant or its algebraicity. In particular, identifying a sequence in OEIS is not a comprehensive review of all previous work on it. The construction below concerns this seed only; it is not a cosmological theorem for the modified transformation.
+
+\Needspace{11\baselineskip}
+\begin{theorem}\label{thm:main}
+For $s_1=1$, $s_{n+1}=U(s_n)$, and $L_n=\len{s_n}$, there exist $C>0$ and $\lambda\in(13/10,14/10)$ such that
+\[
+L_n\sim C\lambda^n,\qquad
+\lim_{n\to\infty}\frac{L_{n+1}}{L_n}=\lambda.
+\]
+The number $\lambda$ is an irrational algebraic integer of degree at most 64. A numerical approximation is
+\[
+\lambda\approx1.32694887669703582414323563868751769618.
+\]
+\end{theorem}
+
+The finite computations used in the proof are specified in Section~\ref{sec:certificate}. All structural conclusions use exact string or integer arithmetic. The displayed decimal approximation is not used to establish the theorem.
+
+\section{Runs, reversal, and block boundaries}
+Write a nonempty word in maximal runs as
+\[
+s=d_1^{c_1}d_2^{c_2}\cdots d_r^{c_r},\qquad d_i\ne d_{i+1},
+\]
+where $d^c$ denotes $c$ concatenated copies of a digit, not exponentiation. If all $c_i$ are single digits, then
+\begin{equation}\label{eq:runmap}
+U(s)=c_rd_r\,c_{r-1}d_{r-1}\cdots c_1d_1.
+\end{equation}
+\begin{lemma}\label{lem:runs}
+Every $s_n$ uses only the digits $1,2,3$, and every maximal run has length at most three. If $r_n$ is its number of runs, then $L_{n+1}=2r_n$ and $r_{n+1}\ge r_n$. In particular $L_{n+1}\ge L_n$.
+\end{lemma}
+\begin{proof}
+The assertions about digits and run lengths hold for the seed. Assuming them for an input, equation~\eqref{eq:runmap} shows that the output uses only $1,2,3$. Any four consecutive output positions contain two consecutive entries from the alternating-position subsequence $d_r,d_{r-1},\ldots,d_1$. Those entries differ, so four identical consecutive output digits are impossible. This proves the induction. Each input run contributes exactly two output digits, proving the length formula. The alternating-position subsequence has $r_n$ runs, so the full output has at least $r_n$ runs. Hence $L_{n+2}\ge L_{n+1}$; the remaining initial comparison is $L_2=2\ge1=L_1$.
+\end{proof}
+
+\begin{lemma}\label{lem:boundary}
+If nonempty words $a,b$ have distinct touching digits, then
+\[
+U(ab)=U(b)U(a).
+\]
+\end{lemma}
+\begin{proof}
+Reversal gives $R(ab)=R(b)R(a)$. The distinct touching digits remain distinct after reversal, so no run merges between $R(b)$ and $R(a)$. Applying $\LS$ therefore gives $U(ab)=U(b)U(a)$.
+\end{proof}
+The hypothesis must persist at later steps. Merely checking a boundary for a fixed number of iterations is not a proof that it survives indefinitely. The next section replaces that difficulty by an exact finite closure test.
+
+\section{A finite boundary certificate}\label{sec:certificate}
+Let $\mathcal A=\{a_0,\ldots,a_{157}\}$ be the ordered list of distinct nonempty words in the ancillary file \texttt{certificate.json}. Its field \texttt{rules} gives a nonempty list $\sigma(i)$ of block indices for each $i$. Its field \texttt{initial} gives a list $I$ whose concatenated words equal $s_{26}$. Indices are zero based. The longest listed word has 8,582 digits. These blocks need not be minimal or unique.
+
+For a list of indices $J$, let $a_J$ be the corresponding concatenation. The certificate asserts the exact identities
+\begin{equation}\label{eq:identities}
+a_I=s_{26},\qquad U(a_i)=a_{\sigma(i)}\quad(0\le i<158).
+\end{equation}
+Define a set $Q$ of ordered block-index pairs as follows. Initially include every adjacent pair in $I$ and in every $\sigma(i)$. Repeatedly apply
+\begin{equation}\label{eq:closure}
+(i,j)\in Q\quad\Longrightarrow\quad
+\bigl(\operatorname{last}\sigma(j),\operatorname{first}\sigma(i)\bigr)\in Q
+\end{equation}
+until no pair is added. Since there are only $158^2$ pairs, this process terminates.
+
+\begin{proposition}\label{prop:finitecheck}
+The supplied data satisfy~\eqref{eq:identities}. The closure $Q$ has 306 pairs, and every $(i,j)\in Q$ satisfies
+\begin{equation}\label{eq:distinct}
+\operatorname{last}(a_i)\ne\operatorname{first}(a_j).
+\end{equation}
+\end{proposition}
+\begin{proof}[Exact computational verification]
+The accompanying \texttt{verify.py} directly generates $s_{26}$, checks every string identity in~\eqref{eq:identities}, constructs $Q$ to closure, and checks~\eqref{eq:distinct} for every pair. No approximation or boundary-survival heuristic is used in these checks. The certificate and verifier are identified by hashes in Appendix~\ref{app:hashes}.
+\end{proof}
+
+\begin{proposition}\label{prop:exact}
+For every $n\ge26$, $s_n$ has an exact decomposition into the listed blocks. Its block-index list evolves by replacing each index with $\sigma(i)$ and reversing the order of the parent blocks. Every adjacent pair belongs to $Q$.
+\end{proposition}
+\begin{proof}
+The initial decomposition and adjacencies are checked in Proposition~\ref{prop:finitecheck}. Suppose the statement holds at one step. Equation~\eqref{eq:distinct} and Lemma~\ref{lem:boundary} allow $U$ to act independently on the parent blocks in reverse order. Their exact images are given by~\eqref{eq:identities}. New adjacent pairs are either internal to a rule or occur where the image of a right parent meets the image of a left parent. The first type was included initially in $Q$, and the second is included by~\eqref{eq:closure}. Thus the induction continues without boundary merging.
+\end{proof}
+
+\section{The transition matrix and its dominant component}
+Define the integer matrix $M$ by
+\[
+M_{ji}=\#\{\text{occurrences of index }j\text{ in }\sigma(i)\}.
+\]
+If $v_n$ is the vector of block counts, Proposition~\ref{prop:exact} yields
+\begin{equation}\label{eq:matrix}
+v_{n+1}=Mv_n,\qquad L_n=\ell^{\mathsf T}v_n,
+\qquad \ell_i=\len{a_i}>0.
+\end{equation}
+Reversal affects block order but not block multiplicities.
+
+Use the directed graph with an edge $i\to j$ whenever $M_{ji}>0$. The verifier determines its strongly connected components and checks the following properties:
+\begin{enumerate}
+\item The component sizes are $132,8$, and eighteen singletons.
+\item The component of size 132 has period one. Writing $B$ for its principal submatrix, $B$ is therefore primitive.
+\item At least one block present in $I$ belongs to this component.
+\item For each other component, every internal column sum is at most one. Its spectral radius is consequently at most one.
+\end{enumerate}
+For completeness, period one is checked without floating-point eigenvalues. Give each vertex in the component its distance from a chosen root along directed paths. The gcd of $d(i)+1-d(j)$ over its directed edges is the gcd of all cycle lengths; the computed gcd is one.
+
+An exact rational bound on $\rho(B)$ is obtained by setting $w=B^{400}\mathbf1$. The verifier computes $w$ as a positive integer vector and checks
+\begin{equation}\label{eq:collatz}
+13w<10Bw<14w
+\end{equation}
+componentwise. The Collatz--Wielandt inequalities imply
+\[
+\frac{13}{10}<\rho(B)<\frac{14}{10}.
+\]
+The bound is thus independent of any displayed decimal approximation.
+
+\begin{proof}[Proof of the asymptotic assertion in Theorem~\ref{thm:main}]
+By Perron--Frobenius theory, the primitive matrix $B$ has a simple positive eigenvalue $\lambda=\rho(B)$, and every other eigenvalue of $B$ has smaller modulus~\cite{seneta}. All other diagonal components of a block triangular form of $M$ have spectral radius at most one. Thus $\lambda>1.3$ is the unique eigenvalue of maximum modulus of $M$, and is simple.
+
+The initial vector has a positive coordinate in the dominant component. The positive Perron left and right eigenvectors of $B$ therefore imply a positive $\lambda$-order contribution to the dominant component's population. All length weights are positive. The spectral decomposition of $M$ consequently gives
+\[
+\ell^{\mathsf T}M^{n-26}v_{26}
+=c\lambda^{n-26}+o(\lambda^{n-26}),\qquad c>0.
+\]
+Absorbing the fixed shift into $C$ proves the asymptotic formula and hence the length-ratio limit.
+\end{proof}
+
+\section{Algebraicity and a degree bound}
+Every eigenvalue of the integer matrix $B$ satisfies its monic integer characteristic polynomial. In particular, $\lambda$ is an algebraic integer. If $\lambda=p/q$ in lowest terms, substitution into a monic equation and multiplication by the appropriate power of $q$ gives $q\mid p^m$. Coprimality forces $q=1$. Thus a rational $\lambda$ would be an integer, contrary to~\eqref{eq:collatz}. This proves irrationality.
+
+The verifier also computes the characteristic polynomial using exact Newton identities. If $t_k=\operatorname{tr}(B^k)$ and
+$\det(xI-B)=\sum_{k=0}^{132}c_kx^{132-k}$ with $c_0=1$, then
+\[
+k c_k=-\sum_{i=1}^{k}c_{k-i}t_i.
+\]
+All divisions are checked to be exact. The result is
+\begin{equation}\label{eq:factor}
+\det(xI-B)=x^{65}(x-1)(x+1)^2Q(x),
+\end{equation}
+where $Q$ is monic of degree 64. Its complete coefficient list appears in Appendix~\ref{app:poly}. Synthetic division verifies the displayed factors. Since $\lambda\notin\{0,1,-1\}$, equation~\eqref{eq:factor} gives $Q(\lambda)=0$. Therefore the algebraic degree of $\lambda$ is at most 64. No irreducibility claim is needed or made.
+
+Numerical Newton iteration on $Q$ gives the approximation in Theorem~\ref{thm:main}. The exact matrix model also permits length calculations without storing the digit strings.
+\Needspace{10\baselineskip}
+Illustrative successive ratios are
+\begin{center}
+\begin{tabular}{rl}
+\toprule
+$n$ & $L_{n+1}/L_n$ (rounded)\\
+\midrule
+70 & 1.326895090301381\\
+100 & 1.326950108168073\\
+200 & 1.326948876701051\\
+500 & 1.326948876697036\\
+\bottomrule
+\end{tabular}
+\end{center}
+These numerical values illustrate convergence; the proof is the finite certificate and spectral argument, not agreement of decimals.
+
+\section{Reproducibility and limitations}
+The ancillary files comprise the data file \texttt{certificate.json}, the scripts \texttt{verify.py} and \texttt{audit.py}, and a \texttt{README.md} file. Both scripts require only the Python standard library. Run \texttt{verify.py} without the \texttt{-O} option, since it uses Python assertions. The verifier checks all rule identities and the closed adjacency set, the component structure and period, the exact spectral bounds, the characteristic-polynomial coefficients, and the factorization in~\eqref{eq:factor}. It also cross-checks the matrix lengths against directly generated strings for terms 26 through 40. A separately written second verifier, \texttt{audit.py}, uses a manual run scanner, bitset reachability, and Boolean matrix powers. It checks that $B^{64}$ is entrywise positive, evaluates the supplied polynomial at $B$ by exact matrix Horner arithmetic, and compares full ordered strings for terms 26 through 34. This second implementation is a cross-check within the same AI-assisted workflow, not independent human review.
+
+The proof does not depend on how the block catalogue was discovered. Search procedures may use finite boundary contexts or other heuristics; once the certificate is available, Propositions~\ref{prop:finitecheck} and~\ref{prop:exact} replace those heuristics by finite exact checks. The certificate is a computational proof object, not a formal proof in a proof assistant. The mathematical argument and the short verifier remain subject to ordinary independent scrutiny.
+
+Several questions are left open here: whether the catalogue can be substantially reduced; the irreducible factor of $Q$ containing $\lambda$; and which other seeds share this growth constant. The results do not settle these questions or establish novelty relative to all existing literature.
+
+\section*{Acknowledgement}
+The author thanks Akhlesh Lakhtakia for providing a scan of the published 1993 paper coauthored with Clifford A. Pickover. This acknowledgement does not imply review or endorsement of the present results.
+
+\section*{Disclosure of generative-AI assistance}
+OpenAI ChatGPT was used extensively in this work's exploration, block-catalogue construction, implementation of the certificate verifier, and preparation of the mathematical exposition and LaTeX draft. The computational checks reported here were executed in that workflow. This preprint has not received independent human mathematical review. The author welcomes corrections and references to prior work; computational verification alone is not independent peer review. An AI system is not listed as an author.
+
+\begin{thebibliography}{10}
+\bibitem{conway} J. H. Conway, The weird and wonderful chemistry of audioactive decay, in T. M. Cover and B. Gopinath (eds.), \emph{Open Problems in Communication and Computation}, Springer, 1987, pp. 173--188.
+\bibitem{comes} J. Comes, Stuttering look and say sequences and a challenger to Conway's most complicated algebraic number from the silliest source, arXiv:2206.11991, 2022. \url{https://arxiv.org/abs/2206.11991}.
+\bibitem{oeis481} OEIS Foundation Inc., Entry A022481, Describe previous term from the right (method B - initial term is 1), contributed by C. Kimberling. \url{https://oeis.org/A022481}. Accessed November 1, 2026.
+\bibitem{oeis671} OEIS Foundation Inc., Entry A006711, Describe previous term from the right (method A - initial term is 1). \url{https://oeis.org/A006711}. Accessed November 1, 2026.
+\bibitem{oeis476} OEIS Foundation Inc., Entry A022476, Length of n-th term of A006711, contributed by C. Kimberling. \url{https://oeis.org/A022476}. Accessed November 1, 2026.
+\bibitem{stanford} Stanford High School Programming Contest, Problem: Compute the $n$th look-say-reverse number, May 16, 2009. \url{https://sumo.stanford.edu/pdfs/proco/2009/ProCo2009.pdf}.
+\bibitem{lakhtakia} A. Lakhtakia and C. A. Pickover, Observations on the Gleichniszahlen-Reihe: An Unusual Number Theory Sequence, \emph{Journal of Recreational Mathematics}, 25(3), 1993, pp. 189--192.
+\bibitem{seneta} E. Seneta, \emph{Non-negative Matrices and Markov Chains}, 2nd ed., Springer, 1981.
+\end{thebibliography}
+
+\clearpage
+\appendix
+\section{Polynomial coefficients}\label{app:poly}
+Write $Q(x)=\sum_{k=0}^{64}q_kx^{64-k}$. The following rows list consecutive values of $q_k$, in descending-power order; line breaks do not indicate separate polynomials.
+\begin{center}\small
+\begin{tabular}{r|l}
+\toprule
+Indices $k$ & Coefficients $q_k$\\
+\midrule
+0--9 & $1,-1,2,-2,0,-1,-1,0,0,0$\\
+10--19 & $-2,-1,-2,1,0,4,2,-4,8,-6$\\
+20--29 & $6,8,0,4,-3,0,-12,9,-9,0$\\
+30--39 & $1,-16,8,-20,18,0,0,26,-23,27$\\
+40--49 & $-17,15,3,-5,11,-21,6,-12,0,8$\\
+50--59 & $-12,14,-12,5,-2,3,5,-5,13,-16$\\
+60--64 & $14,-12,7,-4,2$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The coefficient list defines $Q$ exactly. Its degree is not asserted to be the minimal degree of $\lambda$.
+
+\section{Certificate identification}\label{app:hashes}
+SHA-256 hashes identify the three computational files associated with this draft. Hashes are split across lines for readability; concatenate each pair of lines without whitespace.
+\input{hashes.tex}
+\end{document}
